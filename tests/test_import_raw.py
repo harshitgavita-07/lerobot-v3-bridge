@@ -113,3 +113,44 @@ def test_import_raw_cli_and_validate_cli_print_real_output(tmp_path):
     print("$ " + " ".join(validation_command))
     print(validated.stdout, end="")
     assert "valid LeRobot v3.0 layout" in validated.stdout
+
+
+def test_import_raw_preserves_epoch_timestamps(tmp_path):
+    """Wall-clock (Unix epoch) timestamps must survive the import unchanged."""
+    raw = tmp_path / "raw"
+    raw.mkdir()
+    base = 1765000000.5
+    rows = [
+        {"timestamp": base + i / 10, "state": [i, i + 1], "action": [i / 10, -i / 10]}
+        for i in range(3)
+    ]
+    (raw / "episode_000000.jsonl").write_text(
+        "".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8"
+    )
+    _write_h264(raw / "episode_000000.mp4")
+
+    output = tmp_path / "v3"
+    import_raw_dataset(raw, output)
+
+    data = pd.read_parquet(output / "data/chunk-000/file-000.parquet")
+    expected = [base + i / 10 for i in range(3)]
+    assert data["timestamp"].tolist() == expected
+
+
+def test_import_raw_non_zero_episode_index_splits(tmp_path):
+    """Episodes not numbered from 0 must produce a matching train split."""
+    raw = tmp_path / "raw"
+    raw.mkdir()
+    (raw / "episode_000005.jsonl").write_text(
+        "".join(json.dumps(row) + "\n" for row in _rows()), encoding="utf-8"
+    )
+    _write_h264(raw / "episode_000005.mp4")
+
+    output = tmp_path / "v3"
+    import_raw_dataset(raw, output)
+
+    info = json.loads((output / "meta/info.json").read_text(encoding="utf-8"))
+    assert info["splits"]["train"] == "5:6"
+    episodes = pd.read_parquet(output / "meta/episodes/chunk-000/file-000.parquet")
+    assert episodes["episode_index"].tolist() == [5]
+    assert validate_v3(output) == []
