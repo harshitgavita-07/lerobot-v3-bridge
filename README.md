@@ -63,16 +63,9 @@ raw_teleop/
   episode_000001.mp4
 ```
 
-Each JSONL record or CSV row must contain `timestamp` (seconds), `state` (numeric
-vector), and `action` (numeric vector). CSV vectors may be JSON arrays such as
-`"[0.1, 0.2]"` or comma-separated values such as `"0.1,0.2"`. The table row count
-must equal the corresponding MP4 frame count. Episodes must use consistent state
-and action dimensions and compatible video codec, resolution, pixel format, and
-frame rate. The importer stores timestamps as a feature and uses the MP4 stream
-frame rate for dataset metadata.
+Each JSONL record or CSV row must contain `timestamp` (seconds), `state` (numeric vector), and `action` (numeric vector). CSV vectors may be JSON arrays such as `"[0.1, 0.2]"` or comma-separated values such as `"0.1,0.2"`. The table row count must equal the corresponding MP4 frame count. Episodes must use consistent state/action dimensions and compatible video codec, resolution, pixel format and frame rate. Raw timestamps are retained as a feature; MP4 frame rate supplies dataset FPS.
 
-Python API: `convert_dataset(src, dst)`, `import_raw_dataset(src, dst)` and
-`validate_v3(dst)` from `lerobot_v3_bridge` / `lerobot_v3_bridge.import_raw`.
+Python API: `convert_dataset(src, dst)`, `import_raw_dataset(src, dst)` and `validate_v3(dst)` from `lerobot_v3_bridge` / `lerobot_v3_bridge.import_raw`.
 
 ## What the conversion does
 
@@ -90,10 +83,6 @@ Mirrors lerobot's official v2.1→v3.0 migration:
 Videos are concatenated with stream copy (no re-encode), so frames are bit-identical.
 The input directory is never modified.
 
-The raw importer uses the same v3 writer by constructing a temporary v2.0 staging
-dataset. Its table reader is isolated behind an adapter boundary so HDF5 can be
-added later without changing the writer.
-
 ## Verification
 
 What the test suite covers (`pytest`):
@@ -102,11 +91,18 @@ What the test suite covers (`pytest`):
   fields, episode metadata offsets, tasks, global stats math, row-for-row data
   preservation, video duration preservation, forced multi-file splitting, and
   rejection of wrong versions / non-empty outputs.
-- Synthetic raw teleoperation recordings using JSONL and CSV tables with H.264
-  MP4 videos, output layout, episode metadata, and rejection of malformed inputs.
-- Public datasets from the Hub (`pytest -m network`): see the existing network tests.
+- Synthetic raw teleoperation recordings using JSONL and CSV tables with H.264 MP4 videos; output is checked by `validate_v3` and the CLI.
+- Public datasets from the Hub (`pytest -m network`):
+  [ncavallo/so100_test_lerobot2_3](https://huggingface.co/datasets/ncavallo/so100_test_lerobot2_3)
+  (v2.1, 1 episode) and
+  [ncavallo/so100_test_lerobot2_4](https://huggingface.co/datasets/ncavallo/so100_test_lerobot2_4)
+  (v2.1, 4 episodes, 1037 frames).
 
-The validator is a structural check, not a LeRobot load test.
+Additionally, the converted output of `ncavallo/so100_test_lerobot2_4` was opened with
+lerobot 0.4.4's `LeRobotDataset`: all 1037 rows matched the source via lerobot's own
+loader, episode boundaries read back correctly, and every video frame decoded
+bit-identical to the source episodes. A converted synthetic v2.0 dataset loads the same
+way, with its computed stats parsed from `stats.json`.
 
 ## Limitations
 
@@ -114,9 +110,14 @@ The validator is a structural check, not a LeRobot load test.
   are rejected: their per-episode image stats can't be computed here. Re-encode to
   video first. (`dtype: "video"` is fully supported; stats are computed by decoding.)
 - Video concatenation requires all episode videos of a camera to share codec,
-  resolution and frame rate (same constraint as lerobot's own converter). Nothing
-  is re-encoded.
+  resolution and frame rate (same constraint as lerobot's own converter). Nothing is
+  re-encoded.
 - Episode metadata is written as a single Parquet file, matching lerobot's writer
   (fine up to ~100 MB of metadata).
 - `validate` is a structural check, not a lerobot load test.
 - Raw teleoperation import currently supports JSONL and CSV; HDF5 is not implemented.
+
+## Roadmap
+
+- Import from non-LeRobot teleop formats (raw JSONL/CSV + MP4, HDF5) straight into v3.0.
+- Optional Hub PR flow for proposing converted versions upstream.
