@@ -1,4 +1,4 @@
-"""Command line interface: lerobot-v3-bridge convert|validate."""
+"""Command line interface: lerobot-v3-bridge convert|import-raw|validate."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ from pathlib import Path
 from .constants import DEFAULT_DATA_FILE_SIZE_IN_MB, DEFAULT_VIDEO_FILE_SIZE_IN_MB
 from .convert import convert_dataset
 from .hub import download_dataset, push_dataset
+from .import_raw import import_raw_dataset
 from .validate import validate_v3
 
 
@@ -65,6 +66,28 @@ def cmd_convert(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_import_raw(args: argparse.Namespace) -> int:
+    summary = import_raw_dataset(
+        args.source,
+        args.output,
+        task=args.task,
+        video_key=args.video_key,
+        data_file_size_in_mb=args.data_file_size_in_mb,
+        video_file_size_in_mb=args.video_file_size_in_mb,
+    )
+    print(f"imported raw recordings: {summary['to_version']}")
+    print(f"  episodes: {summary['total_episodes']}  frames: {summary['total_frames']}  videos: yes")
+    print(f"  output: {summary['output']}")
+    issues = validate_v3(args.output)
+    if issues:
+        print("validation found problems:", file=sys.stderr)
+        for issue in issues:
+            print(f"  - {issue}", file=sys.stderr)
+        return 1
+    print("  validation: ok")
+    return 0
+
+
 def cmd_validate(args: argparse.Namespace) -> int:
     if args.from_hub:
         with tempfile.TemporaryDirectory(prefix="lerobot_v3_bridge_") as tmp:
@@ -102,6 +125,18 @@ def build_parser() -> argparse.ArgumentParser:
                                 "(uses HF_TOKEN or huggingface-cli login)")
     p_convert.add_argument("--private", action="store_true", help="create the hub repo as private")
     p_convert.set_defaults(func=cmd_convert)
+
+    p_raw = sub.add_parser(
+        "import-raw",
+        help="import per-episode JSONL/CSV tables and matching MP4 teleoperation videos",
+    )
+    p_raw.add_argument("source", help="directory containing episode_N.jsonl/csv and episode_N.mp4 pairs")
+    p_raw.add_argument("-o", "--output", required=True, help="output LeRobot v3.0 directory")
+    p_raw.add_argument("--task", default="teleoperation", help="task label stored in dataset metadata")
+    p_raw.add_argument("--video-key", default="observation.images.top", help="LeRobot video feature key")
+    p_raw.add_argument("--data-file-size-in-mb", type=int, default=DEFAULT_DATA_FILE_SIZE_IN_MB)
+    p_raw.add_argument("--video-file-size-in-mb", type=int, default=DEFAULT_VIDEO_FILE_SIZE_IN_MB)
+    p_raw.set_defaults(func=cmd_import_raw)
 
     p_validate = sub.add_parser("validate", help="check a v3.0 dataset layout")
     p_validate.add_argument("source", help="local dataset directory, or a HF repo id with --from-hub")
