@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import json
+import subprocess
+import sys
 from pathlib import Path
 
 import av
@@ -87,3 +89,28 @@ def test_import_raw_rejects_non_monotonic_timestamps(tmp_path):
     _write_h264(raw / "episode_000000.mp4")
     with pytest.raises(ValueError, match="strictly increasing"):
         import_raw_dataset(raw, tmp_path / "out")
+
+
+def test_import_raw_cli_and_validate_cli_print_real_output(tmp_path):
+    raw = tmp_path / "raw"
+    raw.mkdir()
+    (raw / "episode_000000.jsonl").write_text(
+        "".join(json.dumps(row) + "\n" for row in _rows()), encoding="utf-8"
+    )
+    _write_h264(raw / "episode_000000.mp4")
+    output = tmp_path / "cli_v3"
+
+    command = [
+        sys.executable, "-m", "lerobot_v3_bridge.cli", "import-raw",
+        str(raw), "-o", str(output), "--task", "pick and place",
+    ]
+    imported = subprocess.run(command, capture_output=True, text=True, check=True)
+    print("$ " + " ".join(command))
+    print(imported.stdout, end="")
+    assert "episodes: 1  frames: 3  videos: yes" in imported.stdout
+
+    validation_command = [sys.executable, "-m", "lerobot_v3_bridge.cli", "validate", str(output)]
+    validated = subprocess.run(validation_command, capture_output=True, text=True, check=True)
+    print("$ " + " ".join(validation_command))
+    print(validated.stdout, end="")
+    assert "valid LeRobot v3.0 layout" in validated.stdout
