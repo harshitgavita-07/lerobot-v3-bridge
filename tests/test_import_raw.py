@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import json
 import subprocess
-import sys
 from pathlib import Path
 
 import av
@@ -101,7 +100,7 @@ def test_import_raw_cli_and_validate_cli_print_real_output(tmp_path):
     output = tmp_path / "cli_v3"
 
     command = [
-        sys.executable, "-m", "lerobot_v3_bridge.cli", "import-raw",
+        "lerobot-v3-bridge", "import-raw",
         str(raw), "-o", str(output), "--task", "pick and place",
     ]
     imported = subprocess.run(command, capture_output=True, text=True, check=True)
@@ -109,7 +108,7 @@ def test_import_raw_cli_and_validate_cli_print_real_output(tmp_path):
     print(imported.stdout, end="")
     assert "episodes: 1  frames: 3  videos: yes" in imported.stdout
 
-    validation_command = [sys.executable, "-m", "lerobot_v3_bridge.cli", "validate", str(output)]
+    validation_command = ["lerobot-v3-bridge", "validate", str(output)]
     validated = subprocess.run(validation_command, capture_output=True, text=True, check=True)
     print("$ " + " ".join(validation_command))
     print(validated.stdout, end="")
