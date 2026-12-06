@@ -53,6 +53,28 @@ lerobot-v3-bridge validate ./my_v3_dataset
 lerobot-v3-bridge validate --from-hub lerobot/pusht
 ```
 
+## Bring your own Hugging Face dataset
+
+Point `convert` at any v2.0 or v2.1 dataset repo on the Hub - public or private - and get
+a v3.0 dataset back:
+
+```bash
+# public repo, latest revision
+lerobot-v3-bridge convert --from-hub username/my-v2-dataset -o ./my_v3_dataset
+
+# a specific revision, tag or branch (e.g. the lerobot team's v2.0 branch of PushT)
+lerobot-v3-bridge convert --from-hub lerobot/pusht --revision v2.0 -o ./pusht_v3
+
+# push the converted dataset straight back to the Hub (tagged v3.0)
+lerobot-v3-bridge convert --from-hub username/my-v2-dataset --push-to-hub username/my-dataset-v3
+```
+
+Private repos work too: set `HF_TOKEN` (a Hugging Face access token) or run
+`huggingface-cli login` first, then use the same commands. v2.0 datasets have no
+`episodes_stats.jsonl`, so per-episode stats are computed from the data and videos during
+conversion (this takes a little longer); v2.1 stats carry over as-is. All Hub operations
+are free-tier.
+
 Raw input layout (episode tables and matching MP4 files live directly in the directory):
 
 ```text
