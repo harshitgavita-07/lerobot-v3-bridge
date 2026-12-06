@@ -74,11 +74,13 @@ def aggregate_stats(stats_list: list[dict[str, dict[str, np.ndarray]]]) -> dict[
 
 def _numeric_stats(values: np.ndarray) -> dict[str, np.ndarray]:
     """min/max/mean/std over axis 0 for an (n, ...) array."""
+    # atleast_1d: a scalar column (e.g. timestamp) must give shape (1,), as in lerobot,
+    # otherwise aggregation broadcasts per-episode values against the counts.
     return {
-        "min": np.min(values, axis=0),
-        "max": np.max(values, axis=0),
-        "mean": np.mean(values, axis=0),
-        "std": np.std(values, axis=0),
+        "min": np.atleast_1d(np.min(values, axis=0)),
+        "max": np.atleast_1d(np.max(values, axis=0)),
+        "mean": np.atleast_1d(np.mean(values, axis=0)),
+        "std": np.atleast_1d(np.std(values, axis=0)),
         "count": np.array([values.shape[0]]),
     }
 
