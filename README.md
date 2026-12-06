@@ -63,7 +63,7 @@ raw_teleop/
   episode_000001.mp4
 ```
 
-Each JSONL record or CSV row must contain `timestamp` (seconds), `state` (numeric vector), and `action` (numeric vector). CSV vectors may be JSON arrays such as `"[0.1, 0.2]"` or comma-separated values such as `"0.1,0.2"`. The table row count must equal the corresponding MP4 frame count. Episodes must use consistent state/action dimensions and compatible video codec, resolution, pixel format and frame rate. Raw timestamps are retained as a feature; MP4 frame rate supplies dataset FPS.
+Each JSONL record or CSV row must contain `timestamp` (seconds), `state` (numeric vector), and `action` (numeric vector). CSV vectors may be JSON arrays such as `"[0.1, 0.2]"` or comma-separated values such as `"0.1,0.2"`. The table row count must equal the corresponding MP4 frame count. Episodes must use consistent state/action dimensions and compatible video codec, resolution, pixel format and frame rate. Raw timestamps (float64 seconds, relative or Unix epoch) are retained as a feature; MP4 frame rate supplies dataset FPS. Episode numbers need not start at zero; the train split covers the imported episode range.
 
 Python API: `convert_dataset(src, dst)`, `import_raw_dataset(src, dst)` and `validate_v3(dst)` from `lerobot_v3_bridge` / `lerobot_v3_bridge.import_raw`.
 
