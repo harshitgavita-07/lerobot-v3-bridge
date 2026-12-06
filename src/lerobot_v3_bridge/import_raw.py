@@ -28,7 +28,7 @@ def _episode_index(path: Path, fallback: int) -> int:
 def _read_episode_table(path: Path) -> pd.DataFrame:
     """Format adapter boundary: JSONL/CSV now; HDF5 can implement this contract later."""
     if path.suffix.lower() == ".jsonl":
-        frame = pd.read_json(path, lines=True)
+        frame = pd.read_json(path, lines=True, convert_dates=False)
     elif path.suffix.lower() == ".csv":
         frame = pd.read_csv(path)
     else:
@@ -65,7 +65,7 @@ def _normalise(frame: pd.DataFrame, path: Path):
         raise ValueError(f"{path.name}: timestamps must be finite and strictly increasing")
     states = np.stack([_vector(v, "state", i + 1) for i, v in enumerate(frame["state"])])
     actions = np.stack([_vector(v, "action", i + 1) for i, v in enumerate(frame["action"])])
-    return timestamps.astype(np.float32), states, actions
+    return timestamps, states, actions
 
 
 def _video_info(path: Path):
@@ -184,7 +184,7 @@ def import_raw_dataset(
             "total_chunks": 1,
             "chunks_size": 1000,
             "fps": int(round(video_reference["video.fps"])),
-            "splits": {"train": f"0:{len(episodes)}"},
+            "splits": {"train": f"{min(e['episode_index'] for e in episodes)}:{max(e['episode_index'] for e in episodes) + 1}"},
             "data_path": "data/chunk-{episode_chunk:03d}/episode_{episode_index:06d}.parquet",
             "video_path": f"videos/chunk-{{episode_chunk:03d}}/{video_key}/episode_{{episode_index:06d}}.mp4",
             "features": {
@@ -199,7 +199,7 @@ def import_raw_dataset(
                         "video.channels": 3, "has_audio": False,
                     },
                 },
-                "timestamp": {"dtype": "float32", "shape": [1], "names": None},
+                "timestamp": {"dtype": "float64", "shape": [1], "names": None},
                 "frame_index": {"dtype": "int64", "shape": [1], "names": None},
                 "episode_index": {"dtype": "int64", "shape": [1], "names": None},
                 "index": {"dtype": "int64", "shape": [1], "names": None},
