@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lerobot-v3-bridge"
+version = "0.1.0"
+description = "Standalone converter from LeRobot v2.0/v2.1 datasets to the v3.0 format, plus a structural validator. No lerobot or PyTorch install required."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy",
+    "pandas",
+    "pyarrow>=10",
+    "av>=10",
+    "huggingface_hub>=0.20",
+    "tqdm",
+]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[project.scripts]
+lerobot-v3-bridge = "lerobot_v3_bridge.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+markers = [
+    "network: tests that download public datasets from the Hugging Face hub",
+]
+addopts = "-m 'not network'"
