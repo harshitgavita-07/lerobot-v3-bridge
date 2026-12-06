@@ -157,6 +157,17 @@ def test_convert_v20_computes_stats(v20_dataset, tmp_path):
     assert (cam_mean >= 0).all() and (cam_mean <= 1).all()
     assert stats[CAM_KEY]["count"] == [sum(EP_LENGTHS)]
 
+    # single-number columns must give one value, not one per episode
+    all_ts = np.concatenate(
+        [
+            pd.read_parquet(v20_dataset / "data" / "chunk-000" / f"episode_{i:06d}.parquet")["timestamp"].to_numpy()
+            for i in range(len(EP_LENGTHS))
+        ]
+    )
+    assert len(stats["timestamp"]["mean"]) == 1
+    np.testing.assert_allclose(stats["timestamp"]["mean"], [all_ts.mean()], rtol=1e-5)
+    np.testing.assert_allclose(stats["timestamp"]["std"], [all_ts.std()], rtol=1e-4)
+
     # per-episode computed stats match a direct numpy computation on the data
     src0 = pd.read_parquet(v20_dataset / "data" / "chunk-000" / "episode_000000.parquet")
     np.testing.assert_allclose(
